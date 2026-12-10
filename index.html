@@ -2768,6 +2768,7 @@ p.addEventListener('change',refresh);r.addEventListener('change',refresh);new Mu
 
   rows(9, /^Sellen — primeval sorcery/).forEach(row => {
     assign(row, ['Astrologer', 'Prisoner']);
+    relocate(row, 9, /^Sellen — Seluvis/);
     describe(row, 'Get Comet Azur from Azur beyond Hermit Village and show it to Sellen at Waypoint Ruins for the Sellian Sealbreaker. Find Lusat in Sellia Hideaway. After Radahn, obtain Sellen’s Primal Glintstone at Witchbane Ruins and keep it for the next step.', ['Astrologer', 'Prisoner']);
   });
   rows(8, /^Millicent — Valkyrie/).forEach(row => assign(row, ['Astrologer']));
@@ -2822,6 +2823,12 @@ p.addEventListener('change',refresh);r.addEventListener('change',refresh);new Mu
       for (const list of [...section.querySelectorAll('ul.nested')].reverse()) {
         const items = [...list.querySelectorAll('li > label > span')];
         if (items.length) list.dataset.routeHidden = String(items.every(item => item.closest('li').dataset.routeHidden === 'true'));
+      }
+    }
+    for (const section of sections) {
+      for (const panel of section.querySelectorAll('.limgrave-checklist')) {
+        const entries = [...panel.querySelectorAll('li > label > span')];
+        if (entries.length) panel.dataset.routeHidden = String(entries.every(entry => entry.closest('li').dataset.routeHidden === 'true'));
       }
     }
     window.reviewFilter?.();
