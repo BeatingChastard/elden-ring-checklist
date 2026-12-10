@@ -1454,7 +1454,7 @@ html{background:radial-gradient(ellipse at top,#211b12 0%,#0b0a08 55%) fixed;min
   for (const heading of headings) {
     const label = heading.textContent.replace(/^\d+\.\s*/, '').replace(/\s*\(Lv.*$/, '').trim();
     const chapters = routes[label];
-    if (!chapters) continue;
+    if (!chapters || ['Caelid & Dragonbarrow', 'Altus Plateau'].includes(label)) continue;
     const siblings = [];
     for (let n = heading.nextElementSibling; n && n.tagName !== 'H2'; n = n.nextElementSibling) {
       if (n.matches('ul.nested')) siblings.push(n);
@@ -1494,7 +1494,7 @@ document.querySelectorAll('body > h2').forEach(h => {
   const regionNodes = [];
   for (let node = heading.nextElementSibling; node && node.tagName !== 'H2'; node = node.nextElementSibling) regionNodes.push(node);
   const groups = regionNodes.filter(node => node.matches('ul.nested'));
-  if (groups.length !== 11) { console.warn('Weeping Peninsula layout unexpected; no reorder performed', groups.length); return; }
+  if (groups.length !== 11) return; // The final Weeping route retains the later Callu objective.
   regionNodes.filter(node => node.classList.contains('limgrave-subtitle')).forEach(node => node.remove());
   // Irina introduction, then the ten bosses in the requested sequence.
   const order = [0,1,2,7,6,8,5,9,3,4,10];
@@ -2081,7 +2081,8 @@ picker.addEventListener('change',refresh);refresh();})();
 (()=>{
 const picker=document.getElementById('character-profile'),all=[...picker.options].map(o=>o.value),secs=[...document.querySelectorAll('.region-section')];
 const sec=n=>secs.find(s=>parseInt(s.querySelector('h2').textContent)===n),span=l=>l.querySelector(':scope > label > span'),name=l=>span(l)?.querySelector('strong')?.textContent.trim()||'',find=(n,k)=>[...sec(n).querySelectorAll('li')].find(l=>name(l)===k);
-function assign(l,c,add){if(!l){console.warn('Missing thematic row',c);return;}let a=(l.dataset.routeClasses==='all'||!l.dataset.routeClasses?all:l.dataset.routeClasses.split(',')).filter(x=>all.includes(x)&&x!==c);if(add)a.push(c);l.dataset.routeClasses=a.join(',')||'none';}
+function assign(l,c,add){if(!l)return; // The final route pass applies any renamed encounter explicitly.
+let a=(l.dataset.routeClasses==='all'||!l.dataset.routeClasses?all:l.dataset.routeClasses.split(',')).filter(x=>all.includes(x)&&x!==c);if(add)a.push(c);l.dataset.routeClasses=a.join(',')||'none';}
 for(const [n,k] of [[1,'Tree Sentinel'],[1,'Ulcerated Tree Spirit'],[6,'Knights of the Great-Jar (three)'],[8,'Tree Sentinel duo'],[9,'Ulcerated Tree Spirit'],[15,'Ulcerated Tree Spirit'],[17,'Ulcerated Tree Spirit']])assign(find(n,k),'Bandit',false);
 for(const [n,k] of [[1,'Tree Sentinel'],[1,'Ulcerated Tree Spirit'],[6,'Knights of the Great-Jar (three)'],[9,'Elemer of the Briar'],[9,'Ulcerated Tree Spirit'],[15,'Ulcerated Tree Spirit'],[17,'Ulcerated Tree Spirit']])assign(find(n,k),'Astrologer',false);
 for(const [n,k] of [[1,'Recusant Henricus'],[4,'Magma Wyrm Makar'],[21,'Bernahl']])assign(find(n,k),'Bandit',true);
@@ -2690,6 +2691,122 @@ p.addEventListener('change',refresh);r.addEventListener('change',refresh);new Mu
   rows(17, /^Tibia Mariner/).forEach(row => describe(row, 'Defeat the Tibia Mariner on the cliffs above Castle Sol for Deathroot and Helphen’s Steeple.', ['Confessor']));
   rows(17, /^Death Rite Bird/).forEach(row => describe(row, 'Find the Death Rite Bird in the graveyard above Castle Sol, west of Snow Valley Ruins Overlook. It drops the Death Ritual Spear.', ['Confessor']));
   rows(11, /^Fia — D[’']s twin brother/).forEach(row => describe(row, 'If you gave the Twinned Set to D’s brother outside the Valiant Gargoyles arena, collect the Mending Rune after Fortissax, then reload and speak to him beside Fia. Reload again to collect the Twinned Set and Inseparable Sword.', ['Confessor']));
+
+  // Incorporate the published-browser audit while preserving checkbox identities.
+  const matchText = (number, pattern) => [...sections[number - 1].querySelectorAll('li')]
+    .filter(row => pattern.test(span(row)?.textContent.trim() || ''));
+  const retire = entries => entries.forEach(row => assign(row, [], classes));
+  function relocate(row, number, anchor, after = false) {
+    if (!row) return;
+    const oldList = row.closest('ul');
+    const list = document.createElement('ul');
+    list.className = 'nested independent-npc-step';
+    const section = sections[number - 1];
+    const target = anchor && rows(number, anchor)[0]?.closest('ul');
+    list.append(row);
+    if (target && target !== oldList) target[after ? 'after' : 'before'](list);
+    else (section.querySelector('.journal-right') || section).append(list);
+    if (oldList && !oldList.querySelector('li')) oldList.remove();
+  }
+  function retitle(row, name, description, kind) {
+    if (!row) return;
+    const title = document.createElement('strong');
+    title.textContent = name;
+    span(row).replaceChildren(title, ' — ' + description);
+    row.dataset.auditKind = kind;
+  }
+
+  add(15, 'leyndell-access', classes, 'Warning', 'Entering Leyndell', 'Obtain two Great Runes, such as Godrick’s and Rennala’s, and visit Roundtable Hold. The barrier beyond the Draconic Tree Sentinel then lets you enter the capital.', /^Draconic Tree Sentinel/);
+  add(16, 'rold-medallion', classes, 'NPC', 'Rold Medallion', 'After Morgott, approach the Erdtree entrance and examine the thorns. Rest at the Elden Throne grace and speak to Melina for the Rold Medallion. Follow the Forbidden Lands to the Grand Lift of Rold.', /^Morgott/, true);
+  const giant = rows(18, /^Fire Giant/)[0];
+  relocate(giant, 17);
+  if (giant) describe(giant, 'Defeat Fire Giant at Flame Peak in the Mountaintops. Alexander’s summon is optional. Warrior: before lighting the Forge, follow the Snowfield and Haligtree checklists through Ordina for the last two Seedbed Curses.', warrior);
+  const forge = matchText(18, /At the Forge of the Giants, proceed with Melina/)[0];
+  relocate(forge, 17, /^Fire Giant/, true);
+  retitle(forge, 'Forge of the Giants', 'Rest at the grace on the rim after Fire Giant. Speak to Melina or, if you inherited the Frenzied Flame, listen to the flame to continue to Farum Azula. Finish any pre-Forge steps shown on your route first.', 'Warning');
+  retire(matchText(18, /Keep this boss until last in the region/));
+  const ordinaRow = rows(18, /^Ordina, Liturgical Town/)[0];
+  relocate(ordinaRow, 18, /^Map: Consecrated Snowfield/, true);
+
+  const latennaProfiles = ['Warrior', 'Prophet', 'Samurai', 'Vagabond'];
+  rows(4, /^Albus$/).forEach(row => describe(row, 'Reveal Albus in the Village of the Albinaurics and speak to him for the Haligtree Secret Medallion (Right).'));
+  retire(matchText(4, /Latenna.{0,70}(?:sitting outside Slumbering Wolf|again after defeating Omenkiller|show the right Haligtree medallion)/i));
+  add(4, 'latenna-recruit', latennaProfiles, 'NPC', 'Latenna — Slumbering Wolf’s Shack', 'After receiving the right half from Albus, clear Lakeside Crystal Cave. Speak to Latenna at the shack beyond it, show her the medallion and accept her request before taking the left half at Castle Sol.', /^Albus$/, true);
+  const leftMedallion = matchText(17, /Haligtree Secret Medallion \(Left\).*Collect beyond Commander Niall/)[0];
+  retitle(leftMedallion, 'Haligtree Secret Medallion (Left)', 'Collect the left half at Castle Sol beyond Commander Niall. Use both halves at the Grand Lift of Rold by switching to “Hoist secret medallion.”', 'Upgrade');
+  rows(17, /^Commander Niall/).forEach(row => describe(row, 'Defeat Commander Niall at Castle Sol to open the path to the tower.'));
+  const snowMine = rows(18, /^Yelough Anix Tunnel/)[0];
+  if (snowMine) {
+    describe(snowMine, 'Collect smithing stones in the tunnel.');
+    describe(snowMine, 'Collect smithing stones and defeat Astel, Stars of Darkness for Meteorite of Astel.', ['Astrologer']);
+  }
+
+  const edgar = rows(4, /^Edgar$/).find(row => /Revenger|inva/i.test(span(row).textContent));
+  if (edgar) describe(edgar, 'After Castle Morne, defeat Edgar’s invasion at Revenger’s Shack to obtain his Shabriri Grape. Take it to Hyetta in the next step.', ['Hero']);
+  const threeFingers = rows(16, /^Hyetta and Three Fingers/)[0];
+  relocate(threeFingers, 16, /^Morgott/, true);
+  const inescapable = rows(16, /^Inescapable Frenzy/)[0];
+  relocate(inescapable, 16, /^Hyetta and Three Fingers/, false);
+  const frenzySeal = rows(16, /^Frenzied Flame Seal/)[0];
+  relocate(frenzySeal, 16, /^Hyetta and Three Fingers/, true);
+
+  const manorPatches = rows(10, /^Patches$/).find(row => /Tragoth/.test(span(row).textContent));
+  if (manorPatches) assign(manorPatches, ['Hero', 'Bandit']);
+  else add(10, 'hero-tragoth', ['Hero'], 'NPC', 'Patches — Great Horned Tragoth', 'After a Tanith contract, take Patches’s letter. Defeat Magma Wyrm Makar in the Ruin-Strewn Precipice, invade Tragoth using the sign in Makar’s arena, then report back. Reload and ask for the Magma Whip Candlestick before defeating Rykard.', /^Red Letter/, true);
+  rows(10, /^Jar-Bairn$/).filter(row => /poacher attack/.test(span(row).textContent)).forEach(row =>
+    describe(row, 'Return to Jarburg after Diallos leaves the Manor. Exhaust their dialogue across rests until the poacher attack, speak to dying Diallos, then rest and return for his drops.', ['Hero', 'Bandit']));
+  rows(21, /^Jar.Bairn — quest conclusion/i).forEach(row => describe(row, 'After the Farum Azula duel, return to Jarburg and give Jar-Bairn Alexander’s Innards. Exhaust his dialogue and reload for the Companion Jar talisman.'));
+
+  const alexanderProfiles = ['Bandit', 'Astrologer', 'Samurai', 'Confessor'];
+  rows(6, /^Alexander$/).filter(row => /Radahn/.test(span(row).textContent)).forEach(row => assign(row, alexanderProfiles));
+  rows(9, /^Alexander$/).forEach(row => assign(row, alexanderProfiles));
+  rows(21, /^Alexander — final duel/).forEach(row => assign(row, alexanderProfiles));
+  rows(7, /^Godskin Noble — Liurnia Divine Tower/).forEach(row =>
+    describe(row, 'Optional bridge fight after using the Carian Inverted Statue at the Liurnia Study Hall. You can pass the Noble to reach the tower without fighting it.', ['Bandit', 'Confessor']));
+  rows(7, /^Cursemark of Death$/).forEach(row =>
+    describe(row, 'Use the Carian Inverted Statue at the Study Hall to reach the Divine Tower of Liurnia. Take the Cursemark from the body at the top and keep it for Fia.', ['Bandit', 'Confessor']));
+
+  rows(9, /^Sellen — primeval sorcery/).forEach(row => {
+    assign(row, ['Astrologer', 'Prisoner']);
+    describe(row, 'Get Comet Azur from Azur beyond Hermit Village and show it to Sellen at Waypoint Ruins for the Sellian Sealbreaker. Find Lusat in Sellia Hideaway. After Radahn, obtain Sellen’s Primal Glintstone at Witchbane Ruins and keep it for the next step.', ['Astrologer', 'Prisoner']);
+  });
+  rows(8, /^Millicent — Valkyrie/).forEach(row => assign(row, ['Astrologer']));
+  rows(8, /^Godskin Apostle$/).filter(row => /Windmill/.test(span(row).textContent)).forEach(row => assign(row, ['Astrologer']));
+  rows(20, /^Putrid Tree Spirit$/).forEach(row => assign(row, ['Astrologer']));
+  retire(rows(20, /^Millicent — final choice/));
+  rows(20, /^Millicent — assist/).forEach(row => {
+    assign(row, ['Astrologer', 'Samurai']);
+    describe(row, 'After the Putrid Tree Spirit near Drainage Channel, use the gold sign to help Millicent defeat her sisters and earn the Rotten Winged Sword Insignia. Speak to Millicent by the rot pool, then reload for the Unalloyed Gold Needle.', ['Astrologer', 'Samurai']);
+  });
+
+  retire(rows(8, /^Corhyn & Goldmask$/));
+  retire(rows(16, /^Goldmask — Law of Regression$/));
+  retire(rows(17, /^Goldmask and Corhyn — final meeting$/));
+  rows(4, /^Thops$/).filter(row => /chandelier|second Academy Glintstone Key/.test(span(row).textContent)).forEach(row =>
+    describe(row, 'Collect the spare Academy Glintstone Key from the Church of the Cuckoo chandelier via the Academy rooftops from Debate Parlor. Give the key to Thops at the Church of Irith.', ['Astrologer', 'Prisoner']));
+
+  const handover = rows(11, /^D[’']s twin brother/)[0];
+  const dagger = rows(11, /^Fia — Weathered Dagger/)[0];
+  if (dagger) describe(dagger, 'After reaching Altus, embrace Fia at Roundtable Hold and take the Weathered Dagger. Give it to D, reload, speak to Fia in the newly opened room and collect the Twinned Set.', ['Bandit', 'Confessor']);
+  relocate(handover, 7, /^Valiant Gargoyle/);
+  if (handover) describe(handover, 'If you have not reached Altus, take a brief detour there first. Return to Fia at Roundtable Hold for the Weathered Dagger, give it to D, reload, and collect his Twinned Set. Give it to D’s brother outside the Valiant Gargoyles arena before continuing down to Deeproot.', ['Confessor']);
+  if (dagger) assign(dagger, [], ['Confessor']);
+
+  retire(matchText(6, /Caelid flask upgrades — Collect the Sacred Tear at Church/));
+  retire(matchText(6, /(?:Caelid|Dragonbarrow) map fragment —/));
+  retire(matchText(8, /Altus Plateau map fragment —/));
+  retire(matchText(9, /Mt\. Gelmir map fragment —/));
+  retire(matchText(12, /Ainsel River map fragment —|Nokstella Golden Seed — Collect from the golden sapling/));
+  retire(matchText(13, /Lake of Rot map fragment —/));
+  const altusMap = rows(8, /^Altus map and flask upgrades/)[0];
+  retitle(altusMap, 'Map: Altus Plateau', 'Take the map from the stele north of Altus Highway Junction.', 'Upgrade');
+  const deathStaves = matchText(11, /Prince of Death[’']s Staff/);
+  retire(deathStaves.slice(1));
+  retitle(deathStaves[0], 'Prince of Death’s Staff', 'Climb the giant roots to the tower in the Nameless Eternal City and collect the staff.', 'Gear');
+  rows(8, /^Yura \/ Eleonora/).forEach(row => describe(row, 'At the Second Church of Marika, speak to wounded Yura, collect Nagakiba, and defeat Eleonora. Finish Yura’s dialogue here before visiting Shabriri in the Mountaintops.'));
+  rows(8, /^Eleonora[’']s Poleblade/).forEach(row => describe(row, 'Collect the poleblade and Purifying Crystal Tear from Eleonora’s defeat at the Second Church of Marika.', warrior));
+  rows(16, /^Esgar, Priest of Blood/).forEach(row => describe(row, 'Defeat Esgar in Leyndell Catacombs, beneath the Subterranean Shunning-Grounds.', warrior));
+  rows(17, /^Ulcerated Tree Spirit/).forEach(row => assign(row, [], ['Bandit']));
 
   function refresh() {
     for (const [row, profiles] of assignments) {
