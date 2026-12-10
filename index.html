@@ -2388,7 +2388,7 @@ for(const s of secs){const im=s.querySelector('img');if(!im)continue;const host=
  toggle.onclick=()=>mode(!editing);
  picker.addEventListener('change',restore,true);
  region.addEventListener('change',()=>{if(editing)render()});
- window.registerAuditedRouteRows=boxes=>{for(const box of boxes){const row=box.closest('li');rows.set(row.dataset.editId,row);}};
+ window.registerAuditedRouteRows=boxes=>{for(const box of boxes){const row=box.closest('li');if(row)rows.set(row.dataset.editId,row);}};
  window.applyAuditedRouteEdits=()=>{const refresh=()=>{if(editing)render();else apply();};picker.addEventListener('change',refresh);refresh();};
 })();
 </script><script>(()=>{const panel=document.querySelector('#boss-audit'),p=document.querySelector('#character-profile');if(!panel||!p)return;const old=panel.querySelector('button'),button=old.cloneNode(true);old.replaceWith(button);const sections=[...document.querySelectorAll('.region-section')];const skipped={Vagabond:[10,11,19],Warrior:[5,7,11,12,13,14],Hero:[5,7,11,12,13,14,19],Bandit:[12,13,14,19],Astrologer:[10,11,19],Prophet:[12,13,14,19],Samurai:[10,11,19],Prisoner:[5,10,11,12,13,14,19],Confessor:[10,12,13,14,19]};const main=/^(Margit,|Godrick the Grafted|Red Wolf of Radagon|Rennala,|Starscourge Radahn|Draconic Tree Sentinel|Godfrey, First Elden Lord|Morgott,|Fire Giant|Godskin Duo|Maliketh,|Sir Gideon Ofnir|Godfrey \/ Hoarah Loux|Radagon & Elden Beast)/;panel.querySelector('p').textContent='Counts entries in the Bosses category, including NPC combat encounters. Duos count as one encounter. Smithing Stone mines remain Upgrades. The 14 shared progression encounters are listed separately.';function count(){window.reviewFilter?.();const out=panel.querySelector('.audit-output');out.replaceChildren();const t=document.createElement('table');t.innerHTML='<thead><tr><th>Class</th><th>Optional</th><th>Main</th><th>Total</th></tr></thead>';const body=t.createTBody(),details=[];for(const o of p.options){let opt=0,mandatory=0;const d=document.createElement('details'),sum=document.createElement('summary');sum.textContent=o.value+' — regional breakdown';d.append(sum);for(const s of sections){const n=parseInt(s.querySelector('h2').textContent);if(skipped[o.value].includes(n))continue;const names=[];for(const l of s.querySelectorAll('li[data-kind="Boss"]')){const c=l.dataset.reviewClasses||l.dataset.routeClasses||'all';if(c!=='all'&&!c.split(',').includes(o.value))continue;const span=l.querySelector(':scope > label > span');if(!span)continue;const name=span.querySelector('strong')?.textContent||span.textContent.trim();if(main.test(name))mandatory++;else{opt++;names.push(name)}}if(names.length){const x=document.createElement('p');x.textContent=s.querySelector('h2').textContent+' ('+names.length+' optional): '+names.join(', ');d.append(x)}}const tr=body.insertRow();for(const v of [o.value,opt,mandatory,opt+mandatory])tr.insertCell().textContent=v;details.push(d)}out.append(t,...details)}button.onclick=count;count();window.reviewProgress?.();})();</script>
@@ -2604,7 +2604,7 @@ p.addEventListener('change',refresh);r.addEventListener('change',refresh);new Mu
   rows(8, /^Varr[eé]/).forEach(row => describe(row, 'After gaining a Great Rune and speaking to Enia, meet Varré at Rose Church. Tell him the Two Fingers seemed off. Invade players three times or defeat Magnus at Writheblood Ruins offline. Return for the Lord of Blood’s Favor, soak it at the Church of Inhibition, then return for the Pureblood Knight’s Medal.'));
   rows(10, /^Dung Eater$/).forEach(row => describe(row, 'Past the Temple of Eiglay, follow the Prison Town route to the room sealed by a Stonesword Key. Drop down the hanging cages and take the Seedbed Curse. Show a curse to Dung Eater at Roundtable Hold to receive the Sewer-Gaol Key.'));
   rows(10, /^Volcano Manor access/).forEach(row => assign(row, warrior));
-  rows(10, /^Jar-Bairn$/).filter(row => /Alexander’s Innards/.test(span(row).textContent)).forEach(row => assign(row, [], warrior));
+  rows(10, /^Jar-Bairn$/).filter(row => /Alexander’s Innards/.test(span(row).textContent)).forEach(row => assign(row, [], classes));
   add(4, 'warrior-jarburg', warrior, 'NPC', 'Jar-Bairn', 'Visit Jarburg below the Carian Study Hall and exhaust Jar-Bairn’s dialogue across rests. Return with Alexander’s Innards after his Farum Azula duel.');
   rows(16, /^Dung Eater — Sewer.Gaol/).forEach(row => describe(row, 'Show a Seedbed Curse to Dung Eater at Roundtable Hold for the Sewer-Gaol Key. In the Subterranean Shunning-Grounds, reach his cell from Underground Roadside and tell him to leave the gaol.'));
   rows(16, /^Dung Eater — Outer Moat/).forEach(row => describe(row, 'After freeing him, read his challenge at Roundtable Hold and go to the outer moat. Defeat his invasion for the Sword of Milos. Boggart’s curse is an optional sixth source if his quest is active.'));
@@ -2622,6 +2622,11 @@ p.addEventListener('change',refresh);r.addEventListener('change',refresh);new Mu
   rows(21, /^Jar.Bairn — quest conclusion/i).forEach(row => assign(row, warrior));
   rows(21, /^Blessing of Despair$/).forEach(row => describe(row, 'After defeating the Elden Beast, touch Fractured Marika and choose “Use Mending Rune of the Fell Curse.”'));
 
+  for (const item of sections[3].querySelectorAll('li')) {
+    const label = span(item);
+    if (/Bloodflame Blade — scarab northwest of Rose Church/i.test(label?.textContent || '')) assign(item, [], classes);
+  }
+
   add(6, 'radahn-festival', ['Warrior', 'Hero', 'Prophet', 'Prisoner'], 'NPC', 'Redmane Castle Festival', 'If the festival has not started, reach Altus Plateau, rest at a grace there, and return to Redmane Castle. Speak to Jerren to enter the Wailing Dunes.', /^Starscourge Radahn/);
 
   // Shared progression gates used by the remaining routes.
@@ -2634,7 +2639,16 @@ p.addEventListener('change',refresh);r.addEventListener('change',refresh);new Mu
   });
   rows(17, /^Latenna$/).forEach(row => describe(row, 'Latenna’s quest starts at the Slumbering Wolf’s Shack after obtaining Albus’s right half. After collecting the left half at Castle Sol, use the Secret Medallion at the Grand Lift of Rold to continue to the Snowfield.'));
   add(18, 'snowfield-map', snowfield, 'Upgrade', 'Map: Consecrated Snowfield', 'Head north out of the whiteout, cross the frozen river, and pick up the map from the roadside stele south of Ordina.');
-  add(18, 'ordina', haligtree, 'NPC', 'Ordina, Liturgical Town', 'Enter Ordina’s evergaol and light the four statues. Use the waygate at the top of the stairs to reach Miquella’s Haligtree.', /^Map: Consecrated Snowfield/, true);
+  const ordina = [...sections[17].querySelectorAll('li')].find(row => /Ordina, Liturgical Town — Complete the evergaol/.test(span(row)?.textContent || ''));
+  added.push(document.createElement('input')); // Reserve the removed duplicate’s progress slot.
+  if (ordina) {
+    const label = span(ordina);
+    const heading = document.createElement('strong');
+    heading.textContent = 'Ordina, Liturgical Town';
+    label.replaceChildren(heading, ' — Enter the evergaol and light its four statues. Use the waygate at the top of the stairs to reach Miquella’s Haligtree.');
+    assign(ordina, haligtree);
+    ordina.dataset.auditKind = 'NPC';
+  }
   rows(20, /^Loretta, Knight of the Haligtree/).forEach(row => assign(row, haligtree));
 
   // Hero — follow the grapes to Hyetta and preserve the intended ending.
